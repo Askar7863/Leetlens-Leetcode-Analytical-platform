@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daily Tracking - CodeTrack AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@300;500;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div id="app">
+        <!-- Global Animated Background -->
+        <div class="global-background" id="bgLayer">
+            <div class="particle-layer" id="particleLayer"></div>
+            <div class="dashboard-layer" id="dashboardLayer">
+                <img src="/dashboard.png" alt="Dashboard Hologram" draggable="false" style="opacity: 0.1;" />
+            </div>
+        </div>
+
+        <div class="dashboard-container" style="position: relative; z-index: 2;">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="logo">CodeTrack AI</div>
+                <nav class="sidebar-nav">
+                    <a href="#" class="nav-item active">Daily Tracking</a>
+                    <a href="#" class="nav-item">Analytics</a>
+                    <a href="#" class="nav-item">Settings</a>
+                    <a href="/index.html" class="nav-item" style="margin-top: auto;">Back to Home</a>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <header class="dashboard-header">
+                    <div>
+                        <h1>Daily Student Tracking</h1>
+                        <p class="subtitle">Monitor Individual Progress & History</p>
+                    </div>
+                    <div class="search-bar">
+                        <input type="text" id="trackingSearchInput" placeholder="Search student...">
+                    </div>
+                </header>
+
+                <!-- Summary Cards -->
+                <div class="stat-grid" id="trackingSummaryCards">
+                    <div class="stat-card">
+                        <h3>Active Today</h3>
+                        <div class="stat-value" id="activeToday">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Progress</h3>
+                        <div class="stat-value" id="totalProgress">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg Daily Growth</h3>
+                        <div class="stat-value" id="avgGrowth">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Top Performer</h3>
+                        <div class="stat-value" id="topPerformer" style="font-size: 1.2rem;">-</div>
+                    </div>
+                </div>
+
+                <!-- Controls (Filters) -->
+                <div class="controls-bar glass-card">
+                    <div class="filters">
+                        <select id="trackingDeptFilter">
+                            <option value="All">All Departments</option>
+                        </select>
+                        <select id="trackingYearFilter">
+                            <option value="All">All Years</option>
+                        </select>
+                    </div>
+                    <div class="sort-buttons">
+                        <span>Sort by:</span>
+                        <button class="sort-btn active" data-sort="dailyProgress">Yesterday</button>
+                    </div>
+                </div>
+
+                <!-- Tracking Table -->
+                <div class="leaderboard-container glass-card">
+                    <div class="loading-spinner" id="trackingLoadingSpinner">
+                        <div class="spinner"></div>
+                    </div>
+                    <table class="leaderboard-table" id="trackingTable" style="display: none; width: 100%; table-layout: fixed;">
+                        <thead>
+                            <tr>
+                                <th style="width: 10%;">Rank</th>
+                                <th style="width: 25%;">Name</th>
+                                <th style="width: 18%;">Dept</th>
+                                <th style="width: 10%;">Year</th>
+                                <th style="width: 17%;">Yesterday</th>
+                                <th style="width: 20%;">History</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trackingTableBody">
+                            <!-- Rows populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/src/tracking.js"></script>
+</body>
+
+</html>

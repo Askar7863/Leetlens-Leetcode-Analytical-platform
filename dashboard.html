@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - CodeTrack AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <!-- CSS imported via main.js -->
+</head>
+
+<body>
+    <div id="app">
+        <!-- Global Animated Background -->
+        <div class="global-background" id="bgLayer">
+            <div class="particle-layer" id="particleLayer"></div>
+            <div class="dashboard-layer" id="dashboardLayer">
+                <!-- Optional: Keep it or remove it on dashboard page if it interferes -->
+                <!-- Keeping it for consistency as requested -->
+                <img src="/dashboard.png" alt="Dashboard Hologram" draggable="false" style="opacity: 0.1;" />
+            </div>
+        </div>
+
+        <div class="dashboard-container" style="position: relative; z-index: 2;">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="logo">CodeTrack AI</div>
+                <nav class="sidebar-nav">
+                    <a href="#" class="nav-item active">Overview</a>
+                    <a href="#" class="nav-item">Analytics</a>
+                    <a href="#" class="nav-item">LeetCode Sync</a>
+                    <a href="#" class="nav-item">Settings</a>
+                    <a href="/index.html" class="nav-item" style="margin-top: auto;">Back to Home</a>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <header class="dashboard-header">
+                    <div>
+                        <h1>Dashboard</h1>
+                        <p class="subtitle">Live Student Analytics</p>
+                    </div>
+                    <div class="search-bar">
+                        <input type="text" id="searchInput" placeholder="Search student...">
+                    </div>
+                </header>
+
+                <!-- Summary Cards -->
+                <div class="stat-grid" id="summaryCards">
+                    <div class="stat-card">
+                        <h3>Total Students</h3>
+                        <div class="stat-value" id="totalStudents">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg Problems Solved</h3>
+                        <div class="stat-value" id="totalProblems">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg Rating</h3>
+                        <div class="stat-value" id="avgRating">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Contests</h3>
+                        <div class="stat-value" id="totalContests">-</div>
+                    </div>
+                </div>
+
+                <!-- Global Charts -->
+                <div class="advanced-charts-grid">
+                    <!-- Coding Growth Line Chart -->
+                    <div class="chart-container glass-card glow-card">
+                        <h3>📈 Coding Growth Trend</h3>
+                        <canvas id="growthLineChart"></canvas>
+                    </div>
+
+                    <!-- Contest Performance Chart -->
+                    <div class="chart-container glass-card glow-card">
+                        <h3>🏆 Contest Performance</h3>
+                        <canvas id="contestChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Controls (Filters which act on the table below) -->
+                <div class="controls-bar glass-card">
+                    <div class="filters">
+                        <select id="deptFilter">
+                            <option value="All">All Departments</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                        <select id="yearFilter">
+                            <option value="All">All Years</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div class="sort-buttons">
+                        <span>Sort by:</span>
+                        <button class="sort-btn active" data-sort="totalSolved">Solved</button>
+                        <button class="sort-btn" data-sort="rating">Rating</button>
+                    </div>
+                </div>
+
+                <!-- Leaderboard Table -->
+                <div class="leaderboard-container glass-card">
+                    <div class="loading-spinner" id="loadingSpinner">
+                        <div class="spinner"></div>
+                    </div>
+                    <table class="leaderboard-table" id="leaderboardTable" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Name</th>
+                                <th>Dept</th>
+                                <th>Year</th>
+                                <th>Total Solved</th>
+                                <th>Rating</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <!-- Rows populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+
+        <!-- Student Profile Modal -->
+        <div class="modal-overlay" id="profileModal">
+            <div class="modal-content glass-card">
+                <button class="close-modal" id="closeModal">&times;</button>
+                <div class="modal-header">
+                    <h2 id="modalName">Student Name</h2>
+                    <span class="badge" id="modalDept">Dept</span>
+                </div>
+
+                <div class="modal-grid">
+                    <!-- Left: Stats -->
+                    <div class="modal-stats">
+                        <div class="stat-row">
+                            <span>Total Solved</span>
+                            <strong id="modalSolved">0</strong>
+                        </div>
+                        <div class="stat-row">
+                            <span>Rating</span>
+                            <strong id="modalRating">0</strong>
+                        </div>
+                        <div class="stat-row">
+                            <span>Contests</span>
+                            <strong id="modalContests">0</strong>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="modalRadarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right: Trends -->
+                    <div class="modal-charts">
+                        <div class="chart-wrapper">
+                            <h4>Problem Distribution</h4>
+                            <canvas id="modalBarChart"></canvas>
+                        </div>
+                        <div class="chart-wrapper">
+                            <h4>Solving History</h4>
+                            <canvas id="modalLineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeTrack AI – LeetCode Analytics System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@300;500;700&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <div id="app">
+    <!-- Global Animated Background -->
+    <div class="global-background" id="bgLayer">
+      <!-- Particles and Hologram sit on top of the base bg image -->
+      <div class="particle-layer" id="particleLayer"></div>
+      <div class="dashboard-layer" id="dashboardLayer">
+        <img src="/dashboard.png" alt="Dashboard Hologram" draggable="false" />
+      </div>
+    </div>
+
+    <!-- Scrollable Page Content -->
+    <div class="page-content">
+      <nav class="glass-nav">
+        <div class="logo-container">
+          <img src="/college_logo.png" alt="College Logo" class="college-logo">
+          <div class="logo">CodeTrack AI</div>
+        </div>
+        <div class="logo-container">
+          <img src="/ds_logo.jpg" alt="Data Science Logo" class="ds-logo">
+        </div>
+      </nav>
+
+      <section id="hero">
+        <div class="hero-content" id="heroContent">
+          <h1>Track. Analyze. Improve.</h1>
+          <p class="subtitle">Leetcode Analytics Intelligence</p>
+          <!-- Button removed as per request to encourage scrolling first -->
+        </div>
+
+
+
+        <div class="department-banner">
+          <span class="gradient-text">Artificial Intelligence and Data Science Department</span>
+        </div>
+
+        <div class="scroll-indicator">
+          <span>Scroll to Explore</span>
+          <div class="mouse"></div>
+        </div>
+      </section>
+
+      <section class="content-section" id="analytics-preview">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; max-width: 1400px; margin: 0 auto;">
+          <div class="glass-card">
+            <h2>System Preview</h2>
+            <p>Understand your strengths and weaknesses with our AI-powered deep learning models.</p>
+            <div class="feature-preview">
+              <img src="/analytics.png" alt="Analytics Preview" />
+            </div>
+            <div style="margin-top: 2rem;">
+              <a href="/dashboard.html" class="cta-button" style="text-decoration:none;">View Live Dashboard</a>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h2>Daily Student Tracking</h2>
+            <p>Monitor real-time progress of each student with comprehensive daily tracking and performance analytics.</p>
+            <div class="feature-preview">
+              <img src="/dashboard.png" alt="Daily Tracking" />
+            </div>
+            <div style="margin-top: 2rem;">
+              <a href="/tracking.html" class="cta-button" style="text-decoration:none;">Start Tracking Now</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="developers-section">
+        <div class="developers-container">
+          <div class="developer-card">
+            <h3>Nithivalavan</h3>
+            <p>Fullstack Developer</p>
+          </div>
+          <div class="developer-card">
+            <h3>Mohamed Askar</h3>
+            <p>Fullstack Developer</p>
+          </div>
+          <div class="developer-card">
+            <h3>Navinkumar</h3>
+            <p>Fullstack Developer</p>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
