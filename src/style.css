@@ -333,13 +333,29 @@ body {
   justify-content: center;
 }
 
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3rem;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    max-width: 600px;
+  }
+}
+
 .glass-card {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(12px);
   padding: 3rem;
   border-radius: 24px;
-  max-width: 800px;
   width: 100%;
   text-align: center;
 }
@@ -348,16 +364,29 @@ body {
   .hero-content h1 {
     font-size: 2.5rem;
   }
+  
+  .glass-card {
+    padding: 2rem;
+  }
+  
+  .cards-grid {
+    padding: 0 1rem;
+  }
 }
 
 #analytics-preview .glass-card {
-  max-width: 500px;
   padding: 2rem;
 }
 
 #analytics-preview .feature-preview {
   max-width: 85%;
   margin: 1.5rem auto;
+}
+
+@media (max-width: 768px) {
+  #analytics-preview .feature-preview {
+    max-width: 100%;
+  }
 }
 
 .feature-preview {

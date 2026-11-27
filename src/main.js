@@ -29,6 +29,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         initFilters();
         initCharts();
         renderDashboard();
+        initNavigation();
+        initSync();
     }
 });
 
@@ -782,3 +784,540 @@ function animateValue(id, end) {
     };
     window.requestAnimationFrame(step);
 }
+
+// --- NAVIGATION ---
+function initNavigation() {
+    const navItems = document.querySelectorAll('.nav-item[data-section]');
+    const sections = {
+        'overview': document.getElementById('overview-section'),
+        'analytics': document.getElementById('analytics-section'),
+        'sync': document.getElementById('sync-section'),
+        'settings': document.getElementById('settings-section')
+    };
+
+    // Show overview by default
+    if (sections.overview) {
+        sections.overview.style.display = 'block';
+    }
+
+    navItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const sectionName = item.getAttribute('data-section');
+            
+            // Update active nav item
+            navItems.forEach(nav => nav.classList.remove('active'));
+            item.classList.add('active');
+            
+            // Show selected section, hide others
+            Object.keys(sections).forEach(key => {
+                if (sections[key]) {
+                    sections[key].style.display = key === sectionName ? 'block' : 'none';
+                }
+            });
+            
+            // Initialize section-specific content
+            if (sectionName === 'analytics') {
+                renderAnalytics();
+            } else if (sectionName === 'sync') {
+                updateSyncInfo();
+            }
+        });
+    });
+}
+
+// --- ANALYTICS SECTION ---
+const analyticsData = {
+    performanceTrend: [],
+    topicMastery: {},
+    difficultyStats: {},
+    contestPerformance: [],
+    dailyActivity: []
+};
+
+function renderAnalytics() {
+    if (!state.students.length) return;
+    
+    // Generate analytics data
+    generateAnalyticsData();
+    
+    // Update stats cards
+    updateAnalyticsStats();
+    
+    // Create all charts
+    createPerformanceGrowthChart();
+    createTopicMasteryChart();
+    createDifficultyBreakdownChart();
+    createContestPerformanceChart();
+    createActivityHeatmapChart();
+}
+
+function generateAnalyticsData() {
+    // 1. Performance Trend (simulate 6-month growth)
+    const months = ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'];
+    analyticsData.performanceTrend = months.map((month, idx) => {
+        const progress = idx / months.length;
+        const avgSolved = Math.round(40 + (state.students.reduce((sum, s) => sum + s.totalSolved, 0) / state.students.length - 40) * progress);
+        const avgRating = Math.round(950 + (state.students.reduce((sum, s) => sum + s.rating, 0) / state.students.length - 950) * progress);
+        return { month, avgSolved, avgRating };
+    });
+    
+    // 2. Topic Mastery (simulate topic strengths)
+    analyticsData.topicMastery = {
+        'Arrays': 75 + Math.random() * 15,
+        'Strings': 70 + Math.random() * 15,
+        'Trees': 65 + Math.random() * 15,
+        'Graphs': 60 + Math.random() * 15,
+        'DP': 55 + Math.random() * 15,
+        'Greedy': 58 + Math.random() * 15,
+        'Backtracking': 63 + Math.random() * 15
+    };
+    
+    // 3. Difficulty Stats (aggregate from students)
+    const totalEasy = state.students.reduce((sum, s) => sum + (s.breakdown?.easy || 0), 0);
+    const totalMedium = state.students.reduce((sum, s) => sum + (s.breakdown?.medium || 0), 0);
+    const totalHard = state.students.reduce((sum, s) => sum + (s.breakdown?.hard || 0), 0);
+    
+    analyticsData.difficultyStats = {
+        easy: totalEasy,
+        medium: totalMedium,
+        hard: totalHard,
+        acceptanceRate: 68 + Math.random() * 12
+    };
+    
+    // 4. Contest Performance (last 6 contests)
+    const contests = ['WC-480', 'BC-172', 'WC-481', 'WC-482', 'WC-484', 'WC-486'];
+    analyticsData.contestPerformance = contests.map((contest, idx) => ({
+        contest,
+        score: 80 + Math.random() * 60,
+        ratingChange: -15 + Math.random() * 40
+    }));
+    
+    // 5. Daily Activity (last 30 days)
+    analyticsData.dailyActivity = [];
+    const today = new Date();
+    for (let i = 29; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        analyticsData.dailyActivity.push({
+            date: date.toISOString().split('T')[0],
+            count: Math.floor(Math.random() * 8)
+        });
+    }
+}
+
+function updateAnalyticsStats() {
+    // Top Performer
+    const topStudent = [...state.students].sort((a, b) => b.totalSolved - a.totalSolved)[0];
+    document.getElementById('topPerformer').textContent = topStudent.name.split(' ')[0];
+    document.getElementById('topPerformerScore').textContent = `${topStudent.totalSolved} problems`;
+    
+    // Avg Solved Per Student
+    const avgSolved = Math.round(state.students.reduce((sum, s) => sum + s.totalSolved, 0) / state.students.length);
+    document.getElementById('avgSolvedPerStudent').textContent = avgSolved;
+    
+    // Completion Rate
+    const completionRate = Math.round(analyticsData.difficultyStats.acceptanceRate);
+    document.getElementById('completionRate').textContent = `${completionRate}%`;
+    
+    // Active Today (simulate)
+    const activeToday = Math.floor(state.students.length * (0.3 + Math.random() * 0.2));
+    document.getElementById('activeToday').textContent = activeToday;
+}
+
+function createPerformanceGrowthChart() {
+    const canvas = document.getElementById('performanceGrowthChart');
+    if (!canvas || state.charts.performanceGrowth) return;
+    
+    const ctx = canvas.getContext('2d');
+    state.charts.performanceGrowth = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: analyticsData.performanceTrend.map(d => d.month),
+            datasets: [
+                {
+                    label: 'Avg Problems Solved',
+                    data: analyticsData.performanceTrend.map(d => d.avgSolved),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#3b82f6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Avg Rating',
+                    data: analyticsData.performanceTrend.map(d => d.avgRating),
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#8b5cf6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { 
+                    display: true, 
+                    position: 'top',
+                    labels: { color: '#94a3b8', padding: 20, font: { size: 12 } }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 1,
+                    titleColor: '#fff',
+                    bodyColor: '#94a3b8',
+                    padding: 12
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    grid: { color: 'rgba(59, 130, 246, 0.1)' },
+                    ticks: { color: '#3b82f6' },
+                    title: { display: true, text: 'Problems Solved', color: '#3b82f6' }
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    grid: { display: false },
+                    ticks: { color: '#8b5cf6' },
+                    title: { display: true, text: 'Rating', color: '#8b5cf6' }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8' }
+                }
+            },
+            animation: { duration: 1500, easing: 'easeInOutQuart' }
+        }
+    });
+}
+
+function createTopicMasteryChart() {
+    const canvas = document.getElementById('topicMasteryChart');
+    if (!canvas || state.charts.topicMastery) return;
+    
+    const ctx = canvas.getContext('2d');
+    const topics = Object.keys(analyticsData.topicMastery);
+    const scores = Object.values(analyticsData.topicMastery);
+    
+    state.charts.topicMastery = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: topics,
+            datasets: [{
+                label: 'Mastery Level',
+                data: scores,
+                backgroundColor: 'rgba(139, 92, 246, 0.2)',
+                borderColor: '#8b5cf6',
+                borderWidth: 3,
+                pointBackgroundColor: '#8b5cf6',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    borderColor: '#8b5cf6',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: (context) => `${context.label}: ${Math.round(context.parsed.r)}%`
+                    }
+                }
+            },
+            scales: {
+                r: {
+                    min: 0,
+                    max: 100,
+                    ticks: { 
+                        stepSize: 20,
+                        color: '#64748b',
+                        backdropColor: 'transparent'
+                    },
+                    grid: { color: 'rgba(139, 92, 246, 0.2)' },
+                    pointLabels: { color: '#94a3b8', font: { size: 11 } }
+                }
+            },
+            animation: { duration: 1500, easing: 'easeInOutQuart' }
+        }
+    });
+}
+
+function createDifficultyBreakdownChart() {
+    const canvas = document.getElementById('difficultyBreakdownChart');
+    if (!canvas || state.charts.difficultyBreakdown) return;
+    
+    const ctx = canvas.getContext('2d');
+    const { easy, medium, hard } = analyticsData.difficultyStats;
+    
+    state.charts.difficultyBreakdown = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Difficulty Distribution'],
+            datasets: [
+                {
+                    label: 'Easy',
+                    data: [easy],
+                    backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                    borderColor: '#22c55e',
+                    borderWidth: 2
+                },
+                {
+                    label: 'Medium',
+                    data: [medium],
+                    backgroundColor: 'rgba(251, 146, 60, 0.8)',
+                    borderColor: '#fb923c',
+                    borderWidth: 2
+                },
+                {
+                    label: 'Hard',
+                    data: [hard],
+                    backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                    borderColor: '#ef4444',
+                    borderWidth: 2
+                }
+            ]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { 
+                    position: 'top',
+                    labels: { color: '#94a3b8', padding: 15 }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                x: {
+                    stacked: true,
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#94a3b8' }
+                },
+                y: {
+                    stacked: true,
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8' }
+                }
+            },
+            animation: { duration: 1500, easing: 'easeInOutQuart' }
+        }
+    });
+}
+
+function createContestPerformanceChart() {
+    const canvas = document.getElementById('contestPerformanceChart');
+    if (!canvas || state.charts.contestPerf) return;
+    
+    const ctx = canvas.getContext('2d');
+    
+    state.charts.contestPerf = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: analyticsData.contestPerformance.map(c => c.contest),
+            datasets: [
+                {
+                    type: 'bar',
+                    label: 'Score',
+                    data: analyticsData.contestPerformance.map(c => c.score),
+                    backgroundColor: 'rgba(139, 92, 246, 0.7)',
+                    borderColor: '#8b5cf6',
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    yAxisID: 'y'
+                },
+                {
+                    type: 'line',
+                    label: 'Rating Change',
+                    data: analyticsData.contestPerformance.map(c => c.ratingChange),
+                    borderColor: '#22c55e',
+                    backgroundColor: 'transparent',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#22c55e',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: '#94a3b8', padding: 15 }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    borderColor: '#8b5cf6',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    grid: { color: 'rgba(139, 92, 246, 0.1)' },
+                    ticks: { color: '#8b5cf6' },
+                    title: { display: true, text: 'Score', color: '#8b5cf6' }
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    grid: { display: false },
+                    ticks: { color: '#22c55e' },
+                    title: { display: true, text: 'Rating Δ', color: '#22c55e' }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { size: 10 } }
+                }
+            },
+            animation: { duration: 1500, easing: 'easeInOutQuart' }
+        }
+    });
+}
+
+function createActivityHeatmapChart() {
+    const canvas = document.getElementById('activityHeatmapChart');
+    if (!canvas || state.charts.activityHeatmap) return;
+    
+    const ctx = canvas.getContext('2d');
+    
+    // Group by week
+    const weeks = [];
+    for (let i = 0; i < analyticsData.dailyActivity.length; i += 7) {
+        weeks.push(analyticsData.dailyActivity.slice(i, i + 7));
+    }
+    
+    const labels = weeks[0]?.map((_, idx) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][idx]) || [];
+    const datasets = weeks.map((week, weekIdx) => ({
+        label: `Week ${weekIdx + 1}`,
+        data: week.map(day => day.count),
+        backgroundColor: week.map(day => {
+            const intensity = day.count / 8;
+            return `rgba(59, 130, 246, ${0.2 + intensity * 0.8})`;
+        }),
+        borderColor: '#3b82f6',
+        borderWidth: 1
+    }));
+    
+    state.charts.activityHeatmap = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 1,
+                    callbacks: {
+                        title: (items) => items[0].label,
+                        label: (context) => `${context.raw} problems solved`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    stacked: false,
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8' }
+                },
+                y: {
+                    beginAtZero: true,
+                    max: 10,
+                    grid: { color: 'rgba(59, 130, 246, 0.1)' },
+                    ticks: { color: '#94a3b8', stepSize: 2 }
+                }
+            },
+            animation: { duration: 1500, easing: 'easeInOutQuart' }
+        }
+    });
+}
+
+// --- SYNC SECTION ---
+function initSync() {
+    const syncButton = document.getElementById('syncButton');
+    if (syncButton) {
+        syncButton.addEventListener('click', handleSync);
+    }
+    updateSyncInfo();
+}
+
+async function handleSync() {
+    const syncButton = document.getElementById('syncButton');
+    const syncStatus = document.getElementById('syncStatus');
+    
+    syncButton.disabled = true;
+    syncButton.textContent = 'Syncing...';
+    syncStatus.innerHTML = '<span style="color: var(--color-accent);">⏳ Fetching data from Google Sheets...</span>';
+    
+    try {
+        await fetchData();
+        renderDashboard();
+        updateCharts(state.students);
+        
+        const now = new Date().toLocaleString();
+        localStorage.setItem('lastSyncTime', now);
+        
+        syncStatus.innerHTML = '<span style="color: #22c55e;">✅ Sync successful!</span>';
+        updateSyncInfo();
+        
+        setTimeout(() => {
+            syncStatus.innerHTML = '';
+        }, 3000);
+    } catch (error) {
+        syncStatus.innerHTML = '<span style="color: #ef4444;">❌ Sync failed. Please check your connection.</span>';
+    } finally {
+        syncButton.disabled = false;
+        syncButton.textContent = 'Sync Now';
+    }
+}
+
+function updateSyncInfo() {
+    const lastSync = localStorage.getItem('lastSyncTime') || 'Never';
+    const lastSyncEl = document.getElementById('lastSyncTime');
+    if (lastSyncEl) lastSyncEl.textContent = lastSync;
+    
+    const recordsCount = document.getElementById('recordsCount');
+    if (recordsCount) recordsCount.textContent = state.students.length;
+    
+    const lastUpdate = document.getElementById('lastUpdate');
+    if (lastUpdate) lastUpdate.textContent = new Date().toLocaleTimeString();
+}
+

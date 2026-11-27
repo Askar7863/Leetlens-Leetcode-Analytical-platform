@@ -26,6 +26,15 @@
     position: relative;
     max-width: 100%;
 }
+
+.content-section {
+    width: 100%;
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
 }
 
 .stat-grid {
