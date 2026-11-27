@@ -1,4 +1,11 @@
-const API_BASE = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:3000/api' : '/api');
+const rawApiBase =
+    import.meta.env.VITE_API_URL ||
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:3000/api'
+        : '/api');
+
+const normalizedBase = rawApiBase.replace(/\/+$/, '');
+const API_BASE = normalizedBase.endsWith('/api') ? normalizedBase : `${normalizedBase}/api`;
 const TOKEN_KEY = 'codepulse_trainer_token';
 
 export function getToken() {
