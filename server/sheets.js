@@ -7,13 +7,22 @@ let cachedDataset = null;
 let lastFetchedAt = 0;
 
 async function getSheetsClient() {
-    if (!fs.existsSync(config.serviceAccountPath)) {
-        throw new Error(`Service account key file not found at ${config.serviceAccountPath}`);
+    let auth;
+    if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+        const credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+        auth = new google.auth.GoogleAuth({
+            credentials,
+            scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
+        });
+    } else {
+        if (!fs.existsSync(config.serviceAccountPath)) {
+            throw new Error(`Service account key file not found at ${config.serviceAccountPath}`);
+        }
+        auth = new google.auth.GoogleAuth({
+            keyFile: config.serviceAccountPath,
+            scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
+        });
     }
-    const auth = new google.auth.GoogleAuth({
-        keyFile: config.serviceAccountPath,
-        scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
-    });
     const client = await auth.getClient();
     return google.sheets({ version: 'v4', auth: client });
 }
