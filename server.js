@@ -1,201 +1,188 @@
-
 import express from 'express';
 import cors from 'cors';
-import { google } from 'googleapis';
-import fs from 'fs';
+import { config } from './server/config.js';
+import { requireAuth, handleLogin, handleMe, handleLogout } from './server/auth.js';
+import { fetchAndNormalizeSheets, getSyncStatus } from './server/sheets.js';
+import { computeOverviewAnalytics, computeContestAnalytics, computeStudentAnalytics } from './server/analytics.js';
+import { analyzeStudentWithGroq } from './server/ai.js';
+import { buildWhatsAppPayload } from './server/whatsapp.js';
 
 const app = express();
-const PORT = 3000;
 
-// Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
-// --- CONFIGURATION ---
-// IMPORTANT: Replace this with your Google Sheet ID (from the URL)
-const SPREADSHEET_ID = '1WjgGoBLi5nmLsun-fEKKuI4lIoTMnTdCB_l6ilhIljg';
-const RANGE = 'Contest-Tracker!A1:ZZ1000'; // Read from Contest-Tracker sheet
-
-// Load Service Account Credentials
-let auth;
-try {
-    const KEY_FILE_PATH = './service-account.json';
-    const SCOPES = ['https://www.googleapis.com/auth/spreadsheets.readonly'];
-
-    auth = new google.auth.GoogleAuth({
-        keyFile: KEY_FILE_PATH,
-        scopes: SCOPES,
+// Health check
+app.get('/api/health', (_req, res) => {
+    res.json({
+        status: 'ok',
+        service: 'CodePulse API',
+        groqConfigured: Boolean(config.groqApiKey),
+        whatsappFallback: config.whatsappDefaultNumber,
+        ...getSyncStatus(),
     });
-} catch (error) {
-    console.error("Error loading credentials:", error);
-}
+});
 
-// Route to get data
-app.get('/api/data', async (req, res) => {
+// Authentication routes
+app.post('/api/auth/login', handleLogin);
+app.get('/api/auth/me', requireAuth, handleMe);
+app.post('/api/auth/logout', requireAuth, handleLogout);
+
+// Data sync & dictionary
+app.post('/api/data/sync', requireAuth, async (_req, res) => {
     try {
-        if (!auth) {
-            return res.status(500).json({ error: 'Authentication not initialized' });
-        }
-        if (SPREADSHEET_ID === 'REPLACE_WITH_YOUR_SPREADSHEET_ID') {
-            return res.status(500).json({ error: 'Please set the SPREADSHEET_ID in server.js' });
-        }
-
-        const client = await auth.getClient();
-        const sheets = google.sheets({ version: 'v4', auth: client });
-
-        // Fetch data from Contest-Tracker sheet
-        const response = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: RANGE,
+        const dataset = await fetchAndNormalizeSheets(true);
+        res.json({
+            ok: true,
+            syncedAt: dataset.syncedAt,
+            syncDurationMs: dataset.syncDurationMs,
+            totalStudents: dataset.students.length,
+            dataQualityWarnings: dataset.meta.dataQualityWarnings,
         });
-
-        // Fetch data from Contest-Rating sheet for ratings
-        const ratingResponse = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: 'Contest-Rating!A1:Z1000',
-        });
-
-        const rows = response.data.values;
-        if (!rows || rows.length === 0) {
-            return res.json([]);
-        }
-
-        // Debug: Show first 10 raw rows
-        console.log('\n=== RAW ROWS FROM SHEET ===');
-        rows.slice(0, 10).forEach((row, idx) => {
-            console.log(`Raw Row ${idx}:`, row.slice(0, 5)); // Show first 5 columns
-        });
-        console.log('===========================\n');
-        
-        // Contest-Tracker has single header row (not double like Daily-Updation)
-        const headerRow1 = rows[0].map(h => (h || '').trim());
-        
-        // Build column mapping
-        const columnMap = {
-            dates: []
-        };
-        
-        console.log('Header Row 1:', headerRow1); // Debug log
-        
-        // First pass: identify special columns and dates
-        headerRow1.forEach((header, idx) => {
-            const headerLower = header.toLowerCase().trim().replace(/\s+/g, ' ');
-            if (headerLower === 'register-number' || headerLower === 'register number' || headerLower.includes('register')) {
-                columnMap.registerNumber = idx;
-            } else if (headerLower === 'name') {
-                columnMap.name = idx;
-            } else if (headerLower.includes('problems') && headerLower.includes('solved')) {
-                columnMap.problemsSolved = idx;
-                console.log('Found Problems Solved column at index:', idx, 'Header:', header); // Debug log
-            } else if (headerLower.includes('contest') && headerLower.includes('rating')) {
-                columnMap.contestRating = idx;
-                console.log('Found Contest Rating column at index:', idx, 'Header:', header); // Debug log
-            } else if (header.match(/^\d{1,2}-[A-Za-z]{3}$/)) {
-                // This is a date column
-                columnMap.dates.push({
-                    date: header,
-                    startIdx: idx,
-                    easy: -1,
-                    medium: -1,
-                    hard: -1,
-                    total: -1
-                });
-            }
-        });
-        
-        console.log('Column Map:', columnMap); // Debug log
-        
-        console.log('First 5 data rows (after headers):');
-        rows.slice(1, 6).forEach((row, idx) => {
-            console.log(`Row ${idx}:`, row[columnMap.name], '|', row[columnMap.registerNumber]);
-        });
-        
-        const data = rows.slice(1).map((row, index) => {
-            // Basic fields
-            const name = row[columnMap.name] || '';
-            
-            // Skip if name is empty or "Unknown"
-            if (!name || name.trim() === '' || name.toLowerCase() === 'unknown') {
-                console.log(`Skipping row ${index}: name="${name}"`);
-                return null;
-            }
-            
-            const obj = { id: index };
-            obj.name = name;
-            obj.registerNumber = row[columnMap.registerNumber] || '';
-            obj.dept = 'General';
-            obj.year = 'II';
-            obj.rating = (columnMap.contestRating !== undefined && row[columnMap.contestRating]) 
-                ? Number(row[columnMap.contestRating]) || 0 
-                : 0;
-            obj.contests = 0;
-
-            // Contest-Tracker doesn't have date breakdowns, use Problems Solved directly
-            obj.totalSolved = (columnMap.problemsSolved !== undefined && row[columnMap.problemsSolved]) 
-                ? Number(row[columnMap.problemsSolved]) || 0 
-                : 0;
-            
-            obj.breakdown = { easy: 0, medium: 0, hard: 0 };
-            obj.dateHistory = {};
-            obj.topicStats = { Arrays: 0, Graphs: 0, DP: 0, Strings: 0, Trees: 0 };
-            obj.raw = {};
-            
-            return obj;
-        }).filter(student => student !== null); // Remove null entries
-
-        // Build rating map from Contest-Rating sheet (use last contest column)
-        const ratingRows = ratingResponse.data.values;
-        const ratingMap = {};
-        if (ratingRows && ratingRows.length > 1) {
-            const ratingHeaders = ratingRows[0];
-            const nameIdx = ratingHeaders.findIndex(h => (h || '').toLowerCase().trim() === 'name');
-            // Find the last column with 'wc' or 'bc' in it (latest contest with data)
-            let lastContestIdx = -1;
-            for (let i = ratingHeaders.length - 1; i >= 0; i--) {
-                const header = (ratingHeaders[i] || '').toLowerCase();
-                if (header.includes('wc-') || header.includes('bc-')) {
-                    // Check if this column has any data
-                    const hasData = ratingRows.slice(1).some(row => row[i] && row[i].trim() !== '');
-                    if (hasData) {
-                        lastContestIdx = i;
-                        break;
-                    }
-                }
-            }
-            
-            console.log('Contest-Rating headers:', ratingHeaders);
-            console.log('Name index:', nameIdx, 'Last contest index:', lastContestIdx, 'Column:', ratingHeaders[lastContestIdx]);
-            
-            if (nameIdx !== -1 && lastContestIdx > nameIdx) {
-                ratingRows.slice(1).forEach(row => {
-                    const name = (row[nameIdx] || '').trim();
-                    const rating = Number(row[lastContestIdx]) || 0;
-                    if (name && name.toLowerCase() !== 'unknown') {
-                        ratingMap[name.toLowerCase()] = rating;
-                    }
-                });
-            }
-        }
-        
-        // Merge rating data into main data
-        data.forEach(student => {
-            if (student && student.name) {
-                const studentNameLower = student.name.toLowerCase();
-                if (ratingMap[studentNameLower]) {
-                    student.rating = ratingMap[studentNameLower];
-                }
-            }
-        });
-
-        res.json(data);
-
     } catch (error) {
-        console.error('Error fetching data from Google Sheets:', error);
+        console.error('Sync failed:', error);
+        res.status(500).json({ error: error.message || 'Failed to sync Google Sheets.' });
+    }
+});
+
+app.get('/api/data/dictionary', requireAuth, async (_req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        res.json({
+            dictionary: dataset.dataDictionary,
+            warnings: dataset.meta.dataQualityWarnings,
+        });
+    } catch (error) {
         res.status(500).json({ error: error.message });
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-    console.log(`Ensure you have shared your Google Sheet with: mega-leetcode-project@mega-project-leetcode.iam.gserviceaccount.com`);
+// Overall analytics dashboard
+app.get('/api/dashboard/overview', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const overview = computeOverviewAnalytics(dataset, req.query);
+        res.json(overview);
+    } catch (error) {
+        console.error('Overview error:', error);
+        res.status(500).json({ error: error.message || 'Failed to compute overview analytics.' });
+    }
+});
+
+app.get('/api/dashboard/contest-analytics', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const contests = computeContestAnalytics(dataset, req.query);
+        res.json(contests);
+    } catch (error) {
+        console.error('Contest analytics error:', error);
+        res.status(500).json({ error: error.message || 'Failed to compute contest analytics.' });
+    }
+});
+
+// Students list & search
+app.get('/api/students', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const q = (req.query.q || '').trim().toLowerCase();
+        const list = dataset.students
+            .filter((s) => !q || s.name.toLowerCase().includes(q) || s.leetcodeId.toLowerCase().includes(q))
+            .map((s) => ({
+                id: s.id,
+                name: s.name,
+                leetcodeId: s.leetcodeId,
+                totalSolved: s.totalSolved,
+                dailyBreakdown: s.dailyBreakdown,
+                currentRating: s.currentRating,
+                ratingDelta: s.ratingDelta,
+                contestsAttended: s.contestsAttended,
+                isActive: s.isActive,
+                lastActiveDate: s.lastActiveDate,
+                classification: s.classification.label,
+                classificationTone: s.classification.tone,
+            }));
+        res.json({ students: list, syncedAt: dataset.syncedAt });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.get('/api/students/search', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const q = (req.query.q || '').trim().toLowerCase();
+        if (!q) return res.json({ results: [] });
+
+        const results = dataset.students
+            .filter((s) => s.name.toLowerCase().includes(q) || s.leetcodeId.toLowerCase().includes(q))
+            .slice(0, 15)
+            .map((s) => ({
+                id: s.id,
+                name: s.name,
+                leetcodeId: s.leetcodeId,
+                currentRating: s.currentRating,
+                totalSolved: s.totalSolved,
+                isActive: s.isActive,
+                classification: s.classification.label,
+            }));
+
+        res.json({ results });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Individual student analytics
+app.get('/api/students/:studentId/analytics', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const result = computeStudentAnalytics(dataset, req.params.studentId);
+        if (!result) {
+            return res.status(404).json({ error: 'Student not found.' });
+        }
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Explicit Groq AI analysis (only triggered by trainer clicking Analyse Student with AI)
+app.post('/api/students/:studentId/analyse', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const result = computeStudentAnalytics(dataset, req.params.studentId);
+        if (!result) {
+            return res.status(404).json({ error: 'Student not found.' });
+        }
+
+        const analysis = await analyzeStudentWithGroq(result.student, result.batchAverages);
+        res.json({
+            studentId: result.student.id,
+            studentName: result.student.name,
+            generatedAt: new Date().toISOString(),
+            analysis,
+        });
+    } catch (error) {
+        console.error('AI analysis error:', error);
+        res.status(error.statusCode || 500).json({ error: error.message || 'AI analysis failed.' });
+    }
+});
+
+// WhatsApp message builder
+app.post('/api/students/:studentId/whatsapp-message', requireAuth, async (req, res) => {
+    try {
+        const dataset = await fetchAndNormalizeSheets(false);
+        const student = dataset.students.find((s) => s.id === req.params.studentId);
+        if (!student) {
+            return res.status(404).json({ error: 'Student not found.' });
+        }
+        const payload = buildWhatsAppPayload(student, req.body?.problems);
+        res.json(payload);
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ error: error.message || 'Failed to generate WhatsApp message.' });
+    }
+});
+
+app.listen(config.port, () => {
+    console.log(`CodePulse API running on http://localhost:${config.port}`);
 });

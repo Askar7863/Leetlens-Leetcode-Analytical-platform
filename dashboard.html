@@ -4,337 +4,523 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard - CodeTrack AI</title>
+    <link rel="icon" type="image/jpeg" href="/leetlens_logo.jpg" />
+    <title>Leetlens | Analytical Platform for LeetCode</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@300;500;700&display=swap"
-        rel="stylesheet">
-    <!-- CSS imported via main.js -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
-    <div id="app">
-        <!-- Global Animated Background -->
-        <div class="global-background" id="bgLayer">
-            <div class="particle-layer" id="particleLayer"></div>
-            <div class="dashboard-layer" id="dashboardLayer">
-                <!-- Optional: Keep it or remove it on dashboard page if it interferes -->
-                <!-- Keeping it for consistency as requested -->
-                <img src="/dashboard.png" alt="Dashboard Hologram" draggable="false" style="opacity: 0.1;" />
-            </div>
+    <!-- 1. Trainer Login View -->
+    <section id="loginView" class="login-wrapper">
+        <div class="login-header-block">
+            <img src="/college_logo.png" alt="Chennai Institute of Technology Logo" class="cit-login-logo" />
+            <div class="dept-heading">ARTIFICIAL INTELLIGENCE AND DATA SCIENCE (AIDS)</div>
+            <div class="batch-subheading">2024–2028 BATCH</div>
         </div>
 
-        <div class="dashboard-container" style="position: relative; z-index: 2;">
-            <!-- Sidebar -->
-            <aside class="sidebar">
-                <div class="logo">CodeTrack AI</div>
-                <nav class="sidebar-nav">
-                    <a href="#" class="nav-item active" data-section="overview">Overview</a>
-                    <a href="#" class="nav-item" data-section="analytics">Analytics</a>
-                    <a href="#" class="nav-item" data-section="sync">LeetCode Sync</a>
-                    <a href="#" class="nav-item" data-section="settings">Settings</a>
-                    <a href="/index.html" class="nav-item" style="margin-top: auto;">Back to Home</a>
-                </nav>
-            </aside>
+        <div class="login-card">
+            <div class="login-brand">
+                <img src="/leetlens_logo.jpg" alt="LeetLens Logo" class="leetlens-login-logo" />
+                <div>
+                    <h1>Leetlens</h1>
+                    <p>Analytical Platform for LeetCode</p>
+                </div>
+            </div>
 
-            <!-- Main Content -->
-            <main class="main-content">
-                <!-- Overview Section -->
-                <div id="overview-section" class="content-section">
-                <header class="dashboard-header">
+            <div id="loginError" class="alert alert-error hidden"></div>
+
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="loginEmail">Trainer Email</label>
+                    <input type="email" id="loginEmail" class="form-input" placeholder="trainer@cit.net" required autocomplete="email" />
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="loginPassword" class="form-input" placeholder="Enter password" required autocomplete="current-password" />
+                        <button type="button" id="togglePasswordBtn" class="password-toggle">Show</button>
+                    </div>
+                </div>
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">
+                    Sign In to Dashboard
+                </button>
+            </form>
+        </div>
+
+        <footer class="login-developers">
+            <div class="dev-heading">Developed By</div>
+            <div class="dev-list">
+                <span>Mohamed Askar S — 3rd Year AIDS</span>
+                <span>Nithivalavan N — 3rd Year AIDS</span>
+                <span>Navinkumar J — 3rd Year AIDS</span>
+            </div>
+        </footer>
+    </section>
+
+    <!-- 2. Authenticated Application Shell -->
+    <div id="appShell" class="app-layout hidden">
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <img src="/leetlens_logo.jpg" alt="LeetLens Logo" class="leetlens-sidebar-logo" />
                     <div>
-                        <h1>Dashboard</h1>
-                        <p class="subtitle">Live Student Analytics</p>
-                    </div>
-                    <div class="search-bar">
-                        <input type="text" id="searchInput" placeholder="Search student...">
-                    </div>
-                </header>
-
-                <!-- Summary Cards -->
-                <div class="stat-grid" id="summaryCards">
-                    <div class="stat-card">
-                        <h3>Total Students</h3>
-                        <div class="stat-value" id="totalStudents">-</div>
-                    </div>
-                    <div class="stat-card">
-                        <h3>Avg Problems Solved</h3>
-                        <div class="stat-value" id="totalProblems">-</div>
-                    </div>
-                    <div class="stat-card">
-                        <h3>Avg Rating</h3>
-                        <div class="stat-value" id="avgRating">-</div>
-                    </div>
-                    <div class="stat-card">
-                        <h3>Contests</h3>
-                        <div class="stat-value" id="totalContests">-</div>
-                    </div>
-                </div>
-
-                <!-- Global Charts -->
-                <div class="advanced-charts-grid">
-                    <!-- Coding Growth Line Chart -->
-                    <div class="chart-container glass-card glow-card">
-                        <h3>📈 Coding Growth Trend</h3>
-                        <canvas id="growthLineChart"></canvas>
-                    </div>
-
-                    <!-- Contest Performance Chart -->
-                    <div class="chart-container glass-card glow-card">
-                        <h3>🏆 Contest Performance</h3>
-                        <canvas id="contestChart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Controls (Filters which act on the table below) -->
-                <div class="controls-bar glass-card">
-                    <div class="filters">
-                        <select id="deptFilter">
-                            <option value="All">All Departments</option>
-                            <!-- Populated dynamically -->
-                        </select>
-                        <select id="yearFilter">
-                            <option value="All">All Years</option>
-                            <!-- Populated dynamically -->
-                        </select>
-                    </div>
-                    <div class="sort-buttons">
-                        <span>Sort by:</span>
-                        <button class="sort-btn active" data-sort="totalSolved">Solved</button>
-                        <button class="sort-btn" data-sort="rating">Rating</button>
-                    </div>
-                </div>
-
-                <!-- Leaderboard Table -->
-                <div class="leaderboard-container glass-card">
-                    <div class="loading-spinner" id="loadingSpinner">
-                        <div class="spinner"></div>
-                    </div>
-                    <table class="leaderboard-table" id="leaderboardTable" style="display: none;">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Name</th>
-                                <th>Dept</th>
-                                <th>Year</th>
-                                <th>Total Solved</th>
-                                <th>Rating</th>
-                            </tr>
-                        </thead>
-                        <tbody id="leaderboardBody">
-                            <!-- Rows populated by JS -->
-                        </tbody>
-                    </table>
-                </div>
-                </div>
-                <!-- End Overview Section -->
-
-                <!-- Analytics Section -->
-                <div id="analytics-section" class="content-section" style="display: none;">
-                    <header class="dashboard-header">
-                        <div>
-                            <h1>📊 Advanced Analytics</h1>
-                            <p class="subtitle">Deep insights into student performance</p>
-                        </div>
-                    </header>
-
-                    <div class="stat-grid">
-                        <div class="stat-card">
-                            <h3>🏆 Top Performer</h3>
-                            <div class="stat-value" id="topPerformer">-</div>
-                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;" id="topPerformerScore">-</p>
-                        </div>
-                        <div class="stat-card">
-                            <h3>📈 Avg Solved/Student</h3>
-                            <div class="stat-value" id="avgSolvedPerStudent">-</div>
-                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">problems</p>
-                        </div>
-                        <div class="stat-card">
-                            <h3>🎯 Completion Rate</h3>
-                            <div class="stat-value" id="completionRate">-</div>
-                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">avg acceptance</p>
-                        </div>
-                        <div class="stat-card">
-                            <h3>⚡ Active Today</h3>
-                            <div class="stat-value" id="activeToday">-</div>
-                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">students</p>
-                        </div>
-                    </div>
-
-                    <!-- Performance Growth Chart -->
-                    <div class="chart-container glass-card glow-card" style="margin-top: 2rem;">
-                        <h3>📈 Performance Growth Trend</h3>
-                        <canvas id="performanceGrowthChart"></canvas>
-                    </div>
-
-                    <!-- Topic & Difficulty Analysis -->
-                    <div class="advanced-charts-grid" style="margin-top: 2rem;">
-                        <div class="chart-container glass-card glow-card">
-                            <h3>🎯 Topic Mastery Radar</h3>
-                            <canvas id="topicMasteryChart"></canvas>
-                        </div>
-                        <div class="chart-container glass-card glow-card">
-                            <h3>📊 Difficulty Skill Breakdown</h3>
-                            <canvas id="difficultyBreakdownChart"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- Contest & Activity -->
-                    <div class="advanced-charts-grid" style="margin-top: 2rem;">
-                        <div class="chart-container glass-card glow-card">
-                            <h3>🏆 Contest Performance</h3>
-                            <canvas id="contestPerformanceChart"></canvas>
-                        </div>
-                        <div class="chart-container glass-card glow-card">
-                            <h3>🔥 Coding Activity Heatmap</h3>
-                            <canvas id="activityHeatmapChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sync Section -->
-                <div id="sync-section" class="content-section" style="display: none;">
-                    <header class="dashboard-header">
-                        <div>
-                            <h1>🔄 LeetCode Sync</h1>
-                            <p class="subtitle">Manage data synchronization</p>
-                        </div>
-                    </header>
-
-                    <div class="glass-card" style="padding: 3rem; text-align: center; margin-top: 2rem;">
-                        <h2 style="margin-bottom: 1rem;">Sync Data from Google Sheets</h2>
-                        <p style="color: var(--text-secondary); margin-bottom: 2rem;">
-                            Last synced: <span id="lastSyncTime">Never</span>
-                        </p>
-                        <button id="syncButton" class="cta-button" style="padding: 1rem 3rem;">
-                            Sync Now
-                        </button>
-                        <div id="syncStatus" style="margin-top: 1.5rem; min-height: 2rem;"></div>
-                    </div>
-
-                    <div class="stat-grid" style="margin-top: 2rem;">
-                        <div class="stat-card">
-                            <h3>Sheet Status</h3>
-                            <div class="stat-value" id="sheetStatus" style="font-size: 1.2rem;">✅ Connected</div>
-                        </div>
-                        <div class="stat-card">
-                            <h3>Records Loaded</h3>
-                            <div class="stat-value" id="recordsCount">-</div>
-                        </div>
-                        <div class="stat-card">
-                            <h3>Last Update</h3>
-                            <div class="stat-value" id="lastUpdate" style="font-size: 1rem;">-</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Settings Section -->
-                <div id="settings-section" class="content-section" style="display: none;">
-                    <header class="dashboard-header">
-                        <div>
-                            <h1>⚙️ Settings</h1>
-                            <p class="subtitle">Configure your dashboard</p>
-                        </div>
-                    </header>
-
-                    <div class="glass-card" style="padding: 2rem; margin-top: 2rem;">
-                        <h3 style="margin-bottom: 1.5rem;">Data Source</h3>
-                        <div style="display: flex; flex-direction: column; gap: 1rem;">
-                            <div>
-                                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">
-                                    Spreadsheet ID
-                                </label>
-                                <input type="text" id="spreadsheetId" 
-                                    value="1WjgGoBLi5nmLsun-fEKKuI4lIoTMnTdCB_l6ilhIljg"
-                                    style="width: 100%; padding: 0.8rem; border-radius: 8px; background: rgba(255,255,255,0.05); 
-                                    border: 1px solid var(--glass-border); color: var(--text-primary); font-family: monospace;">
-                            </div>
-                            <div>
-                                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">
-                                    Auto-refresh Interval (minutes)
-                                </label>
-                                <input type="number" id="refreshInterval" value="5" min="1" max="60"
-                                    style="width: 200px; padding: 0.8rem; border-radius: 8px; background: rgba(255,255,255,0.05); 
-                                    border: 1px solid var(--glass-border); color: var(--text-primary);">
-                            </div>
-                            <button class="cta-button" style="width: fit-content; padding: 0.8rem 2rem; margin-top: 1rem;">
-                                Save Settings
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="glass-card" style="padding: 2rem; margin-top: 2rem;">
-                        <h3 style="margin-bottom: 1.5rem;">Display Options</h3>
-                        <div style="display: flex; flex-direction: column; gap: 1rem;">
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                <input type="checkbox" id="showCharts" checked 
-                                    style="width: 20px; height: 20px; cursor: pointer;">
-                                <span>Show Charts</span>
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                <input type="checkbox" id="animateCharts" checked 
-                                    style="width: 20px; height: 20px; cursor: pointer;">
-                                <span>Animate Charts</span>
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                <input type="checkbox" id="darkMode" checked 
-                                    style="width: 20px; height: 20px; cursor: pointer;">
-                                <span>Dark Mode</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-            </main>
-        </div>
-
-        <!-- Student Profile Modal -->
-        <div class="modal-overlay" id="profileModal">
-            <div class="modal-content glass-card">
-                <button class="close-modal" id="closeModal">&times;</button>
-                <div class="modal-header">
-                    <h2 id="modalName">Student Name</h2>
-                    <span class="badge" id="modalDept">Dept</span>
-                </div>
-
-                <div class="modal-grid">
-                    <!-- Left: Stats -->
-                    <div class="modal-stats">
-                        <div class="stat-row">
-                            <span>Total Solved</span>
-                            <strong id="modalSolved">0</strong>
-                        </div>
-                        <div class="stat-row">
-                            <span>Rating</span>
-                            <strong id="modalRating">0</strong>
-                        </div>
-                        <div class="stat-row">
-                            <span>Contests</span>
-                            <strong id="modalContests">0</strong>
-                        </div>
-                        <div class="chart-wrapper">
-                            <canvas id="modalRadarChart"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- Right: Trends -->
-                    <div class="modal-charts">
-                        <div class="chart-wrapper">
-                            <h4>Problem Distribution</h4>
-                            <canvas id="modalBarChart"></canvas>
-                        </div>
-                        <div class="chart-wrapper">
-                            <h4>Solving History</h4>
-                            <canvas id="modalLineChart"></canvas>
-                        </div>
+                        <div class="sidebar-title">Leetlens</div>
+                        <div class="sidebar-subtitle">Analytical Platform for LeetCode</div>
                     </div>
                 </div>
             </div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-link active" data-page="overview">
+                    <span>Overview</span>
+                </button>
+                <button type="button" class="nav-link" data-page="student">
+                    <span>Student Analytics</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" id="logoutBtn" class="nav-link">
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu">&#9776;</button>
+                    <div>
+                        <div class="breadcrumbs" id="breadcrumbs">Leetlens / Overview</div>
+                        <div class="page-title" id="topPageTitle">Overall Analytics Dashboard</div>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <span class="sync-meta" id="lastSyncedLabel">Last synced: —</span>
+                    <button type="button" id="refreshDataBtn" class="btn btn-secondary">Refresh Data</button>
+                    <div class="trainer-pill" id="trainerProfileLabel">Trainer</div>
+                </div>
+            </header>
+
+            <main class="page-content">
+                <div id="globalAlert" class="alert alert-error hidden"></div>
+
+                <!-- PAGE ONE: OVERALL ANALYTICS DASHBOARD -->
+                <section id="overviewPage">
+                    <!-- Global Filters -->
+                    <div class="filter-panel">
+                        <div class="filter-grid">
+                            <div class="filter-item">
+                                <label for="filterSearch">Student Search</label>
+                                <input type="text" id="filterSearch" class="form-input" placeholder="Name or LeetCode ID" />
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterDateStart">Start Date</label>
+                                <select id="filterDateStart" class="form-select"></select>
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterDateEnd">End Date</label>
+                                <select id="filterDateEnd" class="form-select"></select>
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterActivity">Activity (Last 7d)</label>
+                                <select id="filterActivity" class="form-select">
+                                    <option value="all">All Students</option>
+                                    <option value="active">Active Only</option>
+                                    <option value="inactive">Inactive Only</option>
+                                </select>
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterPerformance">Solved Tier</label>
+                                <select id="filterPerformance" class="form-select">
+                                    <option value="all">All Tiers</option>
+                                    <option value="high">High (300+)</option>
+                                    <option value="medium">Mid (100 - 299)</option>
+                                    <option value="low">Starter (&lt; 100)</option>
+                                </select>
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterContests">Contest Participation</label>
+                                <select id="filterContests" class="form-select">
+                                    <option value="all">All</option>
+                                    <option value="consistent">Consistent (4+)</option>
+                                    <option value="occasional">Occasional (1 - 3)</option>
+                                    <option value="none">None (0)</option>
+                                </select>
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterRatingMin">Min Rating</label>
+                                <input type="number" id="filterRatingMin" class="form-input" placeholder="e.g. 1300" />
+                            </div>
+                            <div class="filter-item">
+                                <label for="filterRatingMax">Max Rating</label>
+                                <input type="number" id="filterRatingMax" class="form-input" placeholder="e.g. 1800" />
+                            </div>
+                            <div class="filter-item">
+                                <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-full">Reset Filters</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="dataQualityBanner" class="alert alert-warning hidden"></div>
+
+                    <!-- A. KPI Cards -->
+                    <div class="section-header">
+                        <h2>Batch Overview KPIs</h2>
+                        <span>Computed directly from Contest-Tracker, Daily-Updation, and Contest-Rating</span>
+                    </div>
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Registered Students</div>
+                            <div class="kpi-value" id="kpiTotalStudents">—</div>
+                            <div class="kpi-sub">Unique LeetCode handles</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Active Students (7d)</div>
+                            <div class="kpi-value" id="kpiActiveStudents">—</div>
+                            <div class="kpi-sub">1+ solve in last 7 tracked days</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Inactive Students</div>
+                            <div class="kpi-value" id="kpiInactiveStudents">—</div>
+                            <div class="kpi-sub" id="kpiInactiveSub">0 solves in last 7 tracked days</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Total Lifetime Solved</div>
+                            <div class="kpi-value" id="kpiTotalSolved">—</div>
+                            <div class="kpi-sub">From Contest-Tracker</div>
+                        </div>
+                        <div class="kpi-card kpi-easy">
+                            <div class="kpi-label">Easy Solved (Tracked)</div>
+                            <div class="kpi-value" id="kpiEasySolved">—</div>
+                            <div class="kpi-sub">Daily-Updation window</div>
+                        </div>
+                        <div class="kpi-card kpi-medium">
+                            <div class="kpi-label">Medium Solved (Tracked)</div>
+                            <div class="kpi-value" id="kpiMediumSolved">—</div>
+                            <div class="kpi-sub">Daily-Updation window</div>
+                        </div>
+                        <div class="kpi-card kpi-hard">
+                            <div class="kpi-label">Hard Solved (Tracked)</div>
+                            <div class="kpi-value" id="kpiHardSolved">—</div>
+                            <div class="kpi-sub">Daily-Updation window</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Average Student Rating</div>
+                            <div class="kpi-value" id="kpiAvgRating">—</div>
+                            <div class="kpi-sub">Latest valid contest rating</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Contest Participations</div>
+                            <div class="kpi-value" id="kpiContestParticipations">—</div>
+                            <div class="kpi-sub">Total attended entries</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Students Improving Rating</div>
+                            <div class="kpi-value" id="kpiImprovingStudents">—</div>
+                            <div class="kpi-sub">Positive rating delta</div>
+                        </div>
+                    </div>
+
+                    <!-- B. Problem Solving Analytics -->
+                    <div class="section-header">
+                        <h2>Problem Solving Analytics</h2>
+                        <span>Difficulty mix, daily volume, and student performance tiers</span>
+                    </div>
+                    <div class="charts-grid-2">
+                        <div class="card">
+                            <div class="card-title">Difficulty Distribution</div>
+                            <div class="card-subtitle">Tracked-period Easy, Medium, and Hard problems solved</div>
+                            <div class="chart-box"><canvas id="chartDifficultyDonut"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Daily Problem-Solving Trend</div>
+                            <div class="card-subtitle">Total problems solved per day across the batch</div>
+                            <div class="chart-box"><canvas id="chartDailyTrend"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Student Performance Distribution</div>
+                            <div class="card-subtitle">Histogram of students by lifetime problems solved</div>
+                            <div class="chart-box"><canvas id="chartSolvedHistogram"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Top 10 Performing Students</div>
+                            <div class="card-subtitle">Ranked by unique lifetime problems solved</div>
+                            <div class="chart-box"><canvas id="chartTop10Solved"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Student Activity Distribution</div>
+                            <div class="card-subtitle">Active (&ge;1 solve in last 7 tracked days) vs Inactive</div>
+                            <div class="chart-box"><canvas id="chartActivityDist"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Performance by Difficulty Tier</div>
+                            <div class="card-subtitle">Average Easy, Medium, and Hard solves per performance group</div>
+                            <div class="chart-box"><canvas id="chartPerfByDifficulty"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- C. Contest Analytics -->
+                    <div class="section-header">
+                        <h2>Contest Analytics</h2>
+                        <span>Participation trends, rating progression, and top performers</span>
+                    </div>
+                    <div class="charts-grid-2">
+                        <div class="card">
+                            <div class="card-title">Contest Participation Trend</div>
+                            <div class="card-subtitle">Number of attending students per contest</div>
+                            <div class="chart-box"><canvas id="chartContestParticipation"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Batch Rating Progression</div>
+                            <div class="card-subtitle">Average contest rating across WC-475 to WC-486</div>
+                            <div class="chart-box"><canvas id="chartBatchRatingTrend"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Rating Distribution</div>
+                            <div class="card-subtitle">Student distribution across current rating brackets</div>
+                            <div class="chart-box"><canvas id="chartRatingHistogram"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Contest Participation Consistency</div>
+                            <div class="card-subtitle">Consistent (4+ contests) vs Occasional (1–3) vs None (0)</div>
+                            <div class="chart-box"><canvas id="chartContestConsistency"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 1.15rem;">
+                        <div class="card-title">Top Contest Performers</div>
+                        <div class="card-subtitle">Click any student row to open their individual analytics profile</div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Student Name</th>
+                                        <th>LeetCode ID</th>
+                                        <th>Current Rating</th>
+                                        <th>Rating Change</th>
+                                        <th>Contests Attended</th>
+                                        <th>Lifetime Solved</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="topContestTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- D. Insights Section -->
+                    <div class="section-header">
+                        <h2>Automated Analytical Insights</h2>
+                        <span>Derived strictly from current filtered spreadsheet data</span>
+                    </div>
+                    <div id="insightsGrid" class="insights-grid"></div>
+                </section>
+
+                <!-- PAGE TWO: INDIVIDUAL STUDENT ANALYTICS & AI ANALYSIS -->
+                <section id="studentPage" class="hidden">
+                    <!-- A. Student Search -->
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-title">Search Student</div>
+                        <div class="card-subtitle">Search by student name or LeetCode handle. Selecting a student loads analytics only (AI runs only when requested).</div>
+                        <div class="search-box-wrap">
+                            <input type="text" id="studentSearchInput" class="form-input" placeholder="Type a student name or LeetCode ID..." autocomplete="off" />
+                            <div id="studentSearchDropdown" class="search-dropdown hidden"></div>
+                        </div>
+                    </div>
+
+                    <div id="studentEmptyState" class="card loading-bar">
+                        Search and select a student above to inspect their individual analytics, performance classification, and AI recommendations.
+                    </div>
+
+                    <div id="studentDetailContainer" class="hidden">
+                        <!-- B. Student Profile & D. Classification -->
+                        <div class="card" style="margin-bottom: 1.25rem;">
+                            <div class="profile-banner">
+                                <div class="profile-identity">
+                                    <h2 id="stuName">—</h2>
+                                    <div class="profile-meta">
+                                        <span>LeetCode ID: <strong id="stuHandle">—</strong></span>
+                                        <span>&bull;</span>
+                                        <span>Last Active: <strong id="stuLastActive">—</strong></span>
+                                        <span id="stuActivityBadge" class="badge">—</span>
+                                        <span id="stuClassBadge" class="badge">—</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <button type="button" id="analyseAiBtn" class="btn btn-primary">
+                                        Analyse Student with AI
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="kpi-grid" style="margin-top: 1.15rem;">
+                                <div class="kpi-card">
+                                    <div class="kpi-label">Current Rating</div>
+                                    <div class="kpi-value" id="stuRating">—</div>
+                                    <div class="kpi-sub" id="stuRatingDelta">Change: —</div>
+                                </div>
+                                <div class="kpi-card">
+                                    <div class="kpi-label">Lifetime Solved</div>
+                                    <div class="kpi-value" id="stuTotalSolved">—</div>
+                                    <div class="kpi-sub">Unique problems</div>
+                                </div>
+                                <div class="kpi-card kpi-easy">
+                                    <div class="kpi-label">Easy (Tracked)</div>
+                                    <div class="kpi-value" id="stuEasy">—</div>
+                                    <div class="kpi-sub">Jan 1 – Jan 28</div>
+                                </div>
+                                <div class="kpi-card kpi-medium">
+                                    <div class="kpi-label">Medium (Tracked)</div>
+                                    <div class="kpi-value" id="stuMedium">—</div>
+                                    <div class="kpi-sub">Jan 1 – Jan 28</div>
+                                </div>
+                                <div class="kpi-card kpi-hard">
+                                    <div class="kpi-label">Hard (Tracked)</div>
+                                    <div class="kpi-value" id="stuHard">—</div>
+                                    <div class="kpi-sub">Jan 1 – Jan 28</div>
+                                </div>
+                                <div class="kpi-card">
+                                    <div class="kpi-label">Contests Attended</div>
+                                    <div class="kpi-value" id="stuContests">—</div>
+                                    <div class="kpi-sub" id="stuPeakRating">Peak: —</div>
+                                </div>
+                                <div class="kpi-card">
+                                    <div class="kpi-label">Recent 7d Solved</div>
+                                    <div class="kpi-value" id="stuRecent7d">—</div>
+                                    <div class="kpi-sub" id="stuStreak">Streak: —</div>
+                                </div>
+                            </div>
+
+                            <div class="classification-box">
+                                <div>
+                                    <h4>Observed Facts</h4>
+                                    <ul id="stuObservedFacts"></ul>
+                                </div>
+                                <div>
+                                    <h4>Inferred Performance Assessment</h4>
+                                    <ul id="stuInferredReasons"></ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- C. Individual Performance Visualizations -->
+                        <div class="section-header">
+                            <h2>Individual Performance Visualizations</h2>
+                            <span>Student metrics compared alongside batch averages</span>
+                        </div>
+                        <div class="charts-grid-2">
+                            <div class="card">
+                                <div class="card-title">Difficulty Distribution</div>
+                                <div class="card-subtitle">Tracked-period Easy, Medium, and Hard breakdown</div>
+                                <div class="chart-box"><canvas id="stuDifficultyDonut"></canvas></div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">Daily Problem-Solving Activity</div>
+                                <div class="card-subtitle">Problems solved per day (Jan 1 – Jan 28)</div>
+                                <div class="chart-box"><canvas id="stuDailyLine"></canvas></div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">Contest Rating Progression</div>
+                                <div class="card-subtitle">Chronological rating across weekly contests</div>
+                                <div class="chart-box"><canvas id="stuRatingLine"></canvas></div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">Weekly Problem-Solving Trend</div>
+                                <div class="card-subtitle">Problems solved per 7-day week</div>
+                                <div class="chart-box"><canvas id="stuWeeklyBar"></canvas></div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">Student vs Batch Average</div>
+                                <div class="card-subtitle">Tracked metrics and contest attendance comparison</div>
+                                <div class="chart-box"><canvas id="stuBatchCompareBar"></canvas></div>
+                            </div>
+                            <div class="card">
+                                <div class="card-title">Contest Participation History</div>
+                                <div class="card-subtitle">Problems solved per tracked contest</div>
+                                <div class="table-wrap" style="max-height: 290px; overflow-y: auto;">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Contest</th>
+                                                <th>Status</th>
+                                                <th>Solved</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="stuContestTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 6 & 7. AI Intelligence & WhatsApp Workflow -->
+                        <div id="aiSection" class="hidden" style="margin-top: 1.5rem;">
+                            <div class="section-header">
+                                <h2>AI Mentor Analysis & Personalized Recommendations</h2>
+                                <span id="aiGeneratedAt"></span>
+                            </div>
+
+                            <div id="aiErrorBox" class="alert alert-error hidden"></div>
+                            <div id="aiLoadingBox" class="card loading-bar hidden">
+                                Analyzing student performance with Groq AI... Generating 10 targeted LeetCode recommendations.
+                            </div>
+
+                            <div id="aiResultContainer" class="hidden">
+                                <div class="card" style="margin-bottom: 1rem;">
+                                    <div class="card-title">Executive Summary</div>
+                                    <p id="aiSummary" style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.4rem;"></p>
+                                    <p id="aiSolvedNote" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.6rem;"></p>
+                                </div>
+
+                                <div class="ai-report-grid">
+                                    <div class="card">
+                                        <div class="card-title">Strengths</div>
+                                        <ul id="aiStrengths" style="padding-left: 1.15rem; font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;"></ul>
+                                    </div>
+                                    <div class="card">
+                                        <div class="card-title">Weaknesses & Gaps</div>
+                                        <ul id="aiWeaknesses" style="padding-left: 1.15rem; font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;"></ul>
+                                    </div>
+                                    <div class="card">
+                                        <div class="card-title">Activity & Consistency</div>
+                                        <p id="aiActivity" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;"></p>
+                                    </div>
+                                    <div class="card">
+                                        <div class="card-title">Rating & Improvement Strategy</div>
+                                        <p id="aiRating" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;"></p>
+                                        <p id="aiStrategy" style="font-size: 0.85rem; color: var(--text-primary); margin-top: 0.5rem; font-weight: 500;"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Problem Selection & WhatsApp Suggestion -->
+                                <div class="card">
+                                    <div class="rec-toolbar">
+                                        <div>
+                                            <strong id="selectionCounter">Selected: 0 / 10 Problems</strong>
+                                            <div style="font-size: 0.78rem; color: var(--text-muted);">Select problems to include in the WhatsApp assignment message</div>
+                                        </div>
+                                        <div class="rec-actions">
+                                            <button type="button" id="selectAllBtn" class="btn btn-secondary">Select All 10</button>
+                                            <button type="button" id="deselectAllBtn" class="btn btn-secondary">Deselect All</button>
+                                            <button type="button" id="suggestWhatsappBtn" class="btn btn-success">
+                                                Suggest Selected Problems via WhatsApp
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="whatsappStatus" class="alert alert-info hidden"></div>
+                                    <div id="recommendationsList" class="rec-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
     </div>
 
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/app.js"></script>
 </body>
 
 </html>
