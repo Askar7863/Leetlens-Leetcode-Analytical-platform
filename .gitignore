@@ -14,7 +14,7 @@ dist-ssr
 
 # Sensitive files
 service-account.json
-config.js
+/config.js
 .env
 .env.local
 
