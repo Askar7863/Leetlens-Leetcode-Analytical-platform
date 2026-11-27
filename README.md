@@ -1,333 +1,134 @@
-# 🚀 CodeTrack AI — LeetCode Analytics System
+# Leetlens — Analytical Platform for LeetCode
 
 <div align="center">
 
-![CodeTrack AI Banner](public/dashboard.png)
+<img src="public/leetlens_logo.jpg" alt="Leetlens Logo" width="220" />
 
-**A real-time LeetCode analytics dashboard that pulls student progress data from a shared Google Spreadsheet and visualizes it with interactive charts, leaderboards, and daily tracking.**
+**Data-driven coding performance analytics, student intelligence, and AI-powered problem recommendations for technical trainers.**
 
-Built for the **Artificial Intelligence and Data Science Department**
-
-[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-5.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
-[![Vite](https://img.shields.io/badge/Vite-7.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Chart.js](https://img.shields.io/badge/Chart.js-4.x-FF6384?logo=chartdotjs&logoColor=white)](https://www.chartjs.org/)
-[![Google Sheets](https://img.shields.io/badge/Google%20Sheets-API%20v4-34A853?logo=googlesheets&logoColor=white)](https://developers.google.com/sheets/api)
+Built for **Artificial Intelligence and Data Science (AIDS) — 2024–2028 Batch**  
+Chennai Institute of Technology
 
 </div>
 
 ---
 
-## 📋 Table of Contents
+## Overview
 
-- [About](#-about)
-- [How It Works](#-how-it-works)
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Prerequisites](#-prerequisites)
-- [Project Structure](#-project-structure)
-- [Setup & Installation](#-setup--installation)
-- [Google Sheets Configuration](#-google-sheets-configuration)
-- [Running the Application](#-running-the-application)
-- [API Reference](#-api-reference)
-- [Screenshots](#-screenshots)
-- [Team](#-team)
-- [License](#-license)
+**Leetlens** is an enterprise trainer analytics platform that connects directly to a shared Google Spreadsheet (`Contest-Tracker`, `Daily-Updation`, and `Contest-Rating`), normalizes and cross-validates student performance data across all three sheets, visualizes batch and individual metrics, and uses the **Groq AI API** to generate 10 personalized LeetCode problem recommendations that trainers can select and share directly via **WhatsApp**.
 
 ---
 
-## 📖 About
+## Key Features
 
-**CodeTrack AI** is a web-based analytics platform that connects to an **already existing Google Spreadsheet** where student LeetCode data is maintained. It does **not** scrape or crawl LeetCode — instead, it reads from a collaboratively managed spreadsheet that faculty or students update regularly.
+### 1. Trainer Authentication
+- Protected dashboard and API routes using HMAC-SHA256 signed bearer tokens and `scrypt` password hashing.
+- Login page featuring official CIT branding, department/batch identity, password visibility toggle, validation, and session persistence.
 
-The platform provides:
-- A **live leaderboard** ranked by problems solved or contest rating
-- **Daily tracking** of each student's progress over time
-- **Interactive charts** visualizing growth trends and performance
-- **Individual student profiles** with detailed stats
+### 2. Overall Analytics Dashboard
+- **10 Live Batch KPIs:** Registered Students, Active Students (7d), Inactive Students, Total Lifetime Solved, Tracked Easy / Medium / Hard Solved, Average Student Rating, Contest Participations, and Students Improving Rating.
+- **Problem Solving Analytics:** Difficulty Distribution donut chart, Daily Problem-Solving Trend (`01-Jan` – `28-Jan`), Student Performance Distribution histogram, Top 10 Performing Students, Activity Distribution, and Performance by Difficulty Tier.
+- **Contest Analytics:** Contest Participation Trend (`Weekly Contest 479` – `486` & `Biweekly Contest 172`), Batch Rating Progression (`WC-475` – `WC-486`), Rating Distribution histogram, Contest Consistency breakdown, and clickable Top Contest Performers leaderboard.
+- **Automated Analytical Insights:** Data-driven batch insights computed strictly from live spreadsheet metrics.
+- **Global Filters:** Filter by student search, date range, activity status, solved tier, contest participation, and rating range, with one-click reset.
+- **Data Quality Validation:** Cross-sheet handle matching and duplicate detection surfaced as non-blocking notices.
+
+### 3. Individual Student Analytics & AI Analysis
+- **Real-Time Student Search:** Autocomplete search by student name or LeetCode handle showing current rating and lifetime solves.
+- **Student Profile & Classification:** Transparent rule-based classification (`Strong Performer`, `Consistent Learner`, `Improving`, `Needs Attention`, `Inactive`) separating **Observed Facts** from **Inferred Performance Assessment**.
+- **6 Individual Visualizations:** Difficulty distribution, daily activity line chart, chronological contest rating progression, weekly stacked bar trend, student vs. batch average comparison, and per-contest participation table.
+- **Explicit AI Intelligence (Groq API):** Triggered **only** when the trainer clicks **Analyse Student with AI**. Generates a structured mentor report and **10 personalized LeetCode problems** calibrated to the student's **total problems solved**, **Easy : Medium : Hard ratio**, and **current contest rating**, each with topic, difficulty, priority, LeetCode URL, and trainer-facing reason.
+- **Problem Selection & WhatsApp Workflow:** Select individual problems, `Select All 10`, or `Deselect All`, and click **Suggest Selected Problems via WhatsApp** to open a pre-filled, URL-encoded WhatsApp message (`https://wa.me/...`) ready for trainer review and sending.
 
 ---
 
-## ⚙️ How It Works
+## Architecture & Project Structure
 
 ```
-┌──────────────────────┐       Google Sheets API v4       ┌──────────────────────┐
-│                      │◄────────────────────────────────►│                      │
-│   Google Spreadsheet │   (Service Account Auth, R/O)    │   Express Backend    │
-│                      │                                  │   (Port 3000)        │
-│  ┌────────────────┐  │                                  │                      │
-│  │ Contest-Tracker │  │   Reads student names, register  │  Parses headers,     │
-│  │    Sheet        │──┼─► numbers, problems solved,     │  maps columns,       │
-│  └────────────────┘  │   and date-column history        │  transforms rows     │
-│                      │                                  │  into JSON            │
-│  ┌────────────────┐  │                                  │                      │
-│  │ Contest-Rating  │──┼─► Reads contest ratings from    │  Merges ratings by   │
-│  │    Sheet        │  │   latest WC/BC column           │  student name        │
-│  └────────────────┘  │                                  │                      │
-│                      │                                  │         │            │
-└──────────────────────┘                                  └─────────┼────────────┘
-                                                                    │
-                                                           JSON /api/data
-                                                                    │
-                                                          ┌─────────▼────────────┐
-                                                          │                      │
-                                                          │   Vite Frontend      │
-                                                          │   (Port 5173)        │
-                                                          │                      │
-                                                          │  • Landing Page      │
-                                                          │  • Dashboard         │
-                                                          │  • Daily Tracking    │
-                                                          │  • Chart.js Charts   │
-                                                          │                      │
-                                                          └──────────────────────┘
-```
-
-### Data Flow Step-by-Step
-
-1. **The spreadsheet already exists** — Faculty/students maintain a Google Sheet with LeetCode progress data (problems solved, contest ratings, daily counts).
-
-2. **Backend reads the sheet** — When a user opens the dashboard, the Express server authenticates with a Google Service Account and fetches data from **two sheets** using the Google Sheets API v4:
-   - `Contest-Tracker` — Student names, register numbers, total problems solved, and date-wise progress columns
-   - `Contest-Rating` — Contest-specific ratings (weekly contests like `wc-480`, biweekly contests like `bc-172`)
-
-3. **Backend transforms the data** — The server dynamically parses the spreadsheet headers, maps columns by keyword matching, transforms each row into a normalized JSON student object, and merges contest ratings from the second sheet.
-
-4. **Frontend renders the dashboard** — The browser fetches the JSON from `/api/data` and renders interactive leaderboards, summary cards, and Chart.js visualizations.
-
-> **Important:** This platform does not modify the spreadsheet. It has **read-only** access. All data entry is done directly in Google Sheets by the team.
-
----
-
-## ✨ Features
-
-### 🏠 Landing Page
-- Animated hero section with parallax scrolling
-- Glassmorphism UI with particle effects
-- Quick navigation to Dashboard and Daily Tracking
-
-### 📊 Dashboard
-- **Summary Cards** — Total students, avg problems solved, avg rating, contest count
-- **Leaderboard Table** — Sortable by problems solved or rating, with search and filters
-- **Growth Trend Chart** — Line chart showing problem-solving and rating growth over time
-- **Contest Performance Chart** — Bar + line chart for contest scores and rating changes
-- **Student Profile Modal** — Click any student to see their topic radar, difficulty breakdown, and solving history
-
-### 📈 Advanced Analytics
-- Performance growth trend (line chart)
-- Topic mastery radar (Arrays, Strings, Trees, Graphs, DP, Greedy, Backtracking)
-- Difficulty skill breakdown (Easy / Medium / Hard stacked bar)
-- Contest performance analysis
-- Coding activity heatmap
-
-### 📅 Daily Tracking
-- Per-student daily progress monitoring
-- "Yesterday" column showing latest tracked count
-- History modal with date-wise breakdown (Easy / Medium / Hard / Total)
-- Daily progress calculation (delta between consecutive days)
-
-### 🔄 LeetCode Sync
-- Manual sync button to re-fetch data from Google Sheets
-- Connection status indicator
-- Records count and last sync timestamp
-
-### ⚙️ Settings
-- Configurable spreadsheet ID
-- Auto-refresh interval
-- Display toggles (charts, animations, dark mode)
-
----
-
-## 🛠 Tech Stack
-
-| Layer | Technology | Version |
-|-------|-----------|---------|
-| **Runtime** | Node.js | 18+ |
-| **Backend** | Express.js | 5.x |
-| **Google API** | googleapis (Node SDK) | 170.x |
-| **Frontend** | Vanilla JavaScript (ES Modules) | — |
-| **Build Tool** | Vite | 7.x |
-| **Charts** | Chart.js | 4.x |
-| **Styling** | Custom CSS (Glassmorphism + Dark Theme) | — |
-| **Fonts** | Google Fonts (Inter, Outfit, Rajdhani) | — |
-
----
-
-## 📦 Prerequisites
-
-Before you begin, ensure you have:
-
-- [Node.js](https://nodejs.org/) (v18 or higher)
-- npm (comes with Node.js)
-- A **Google Cloud Project** with the Google Sheets API enabled
-- A **Service Account** with credentials (JSON key file)
-- Access to the **existing Google Spreadsheet** with student data
-
----
-
-## 📁 Project Structure
-
-```
-leeetcode/
-├── server.js              # Express backend — fetches & transforms spreadsheet data
-├── config.js              # Client-side configuration (backend URL)
-├── package.json           # Dependencies and scripts
-├── vite.config.js         # Vite build configuration (multi-page)
-├── service-account.json   # Google Service Account credentials (gitignored)
-├── .gitignore             # Ignores node_modules, dist, credentials
-│
-├── index.html             # Landing page
-├── dashboard.html         # Dashboard page (leaderboard, charts, analytics)
-├── tracking.html          # Daily student tracking page
-│
+├── index.html                  # Public landing page
+├── dashboard.html              # Leetlens Trainer Login, Overview & Student Analytics app
+├── vite.config.js              # Multi-page Vite build config
+├── server.js                   # Express 5 REST API entry point
+├── server/
+│   ├── config.js               # Environment config & password hashing
+│   ├── auth.js                 # Trainer auth, token signing & requireAuth middleware
+│   ├── sheets.js               # Google Sheets API v4 client & in-memory cache
+│   ├── normalizer.js           # 3-sheet parser, cross-sheet join, data dictionary & classification
+│   ├── analytics.js            # Batch KPIs, contest analytics, insights & student comparisons
+│   ├── ai.js                   # Groq API integration & 10-problem JSON schema validator
+│   └── whatsapp.js             # Dynamic WhatsApp message & wa.me URL builder
 ├── src/
-│   ├── main.js            # Dashboard & landing page logic (1300+ lines)
-│   ├── tracking.js        # Daily tracking page logic
-│   ├── style.css          # Global styles (hero, nav, cards, modals)
-│   ├── dashboard.css      # Dashboard-specific styles (sidebar, charts, heatmap)
-│   ├── counter.js         # Utility (Vite scaffold leftover)
-│   └── javascript.svg     # Vite scaffold asset
-│
-├── public/                # Static assets served by Vite
-│   ├── bg.png             # Background image
-│   ├── elements.png       # Particle overlay
-│   ├── dashboard.png      # Dashboard hologram preview
-│   ├── analytics.png      # Analytics preview image
-│   ├── college_logo.png   # College logo
-│   ├── ds_logo.jpg        # Data Science department logo
-│   └── vite.svg           # Vite favicon
-│
-└── dist/                  # Production build output (gitignored)
+│   ├── app.js                  # Auth flow, sidebar navigation & shell state
+│   ├── landing.js              # Landing page scroll animations
+│   ├── services/api.js         # Authenticated frontend API client
+│   ├── charts/chartFactory.js  # Chart.js lifecycle manager & enterprise palette
+│   ├── pages/
+│   │   ├── overviewPage.js     # Overall dashboard, filters, KPIs, charts & insights
+│   │   └── studentPage.js      # Student search, profile, AI workflow & WhatsApp selection
+│   └── styles/app.css          # Enterprise SaaS design system
+├── public/                     # Static assets (CIT logo, LeetLens logo, banners)
+└── .env.example                # Environment variable template
 ```
 
 ---
 
-## 🚀 Setup & Installation
+## Google Sheets Data Sources
 
-### 1. Clone the Repository
+The backend reads three sheets (read-only) via a Google Cloud Service Account:
+
+| Sheet | Primary Purpose | Key Fields |
+|---|---|---|
+| `Contest-Tracker` | Student roster, lifetime solves, contest attendance | `Name`, `Leetcode Id`, `Problems Solved`, `Contest Rating`, `Weekly/Biweekly Contest *` |
+| `Daily-Updation` | Daily newly solved problems by difficulty (`01-Jan` – `28-Jan`) | `Name`, `Leetcode-Id`, `<Date>` → `Easy`, `Medium`, `Hard`, `Total` |
+| `Contest-Rating` | Chronological contest rating history | `Name`, `Leetcode-ID`, `WC-475` … `WC-486` |
+
+- **Primary Identifier:** Normalized `Leetcode Id` (`trim().toLowerCase()`), with normalized `Name` fallback for minor cross-sheet handle discrepancies.
+- **No Metric Inflation:** Daily activity counts from `Daily-Updation` are summed only for tracked-window analytics and never added onto lifetime `Problems Solved`.
+
+---
+
+## Setup & Installation
+
+### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/your-username/codetrack-ai.git
-cd codetrack-ai
-```
-
-### 2. Install Dependencies
-
-```bash
+git clone https://github.com/Askar7863/Leetlens-Leetcode-Analytical-platform.git
+cd Leetlens-Leetcode-Analytical-platform
 npm install
 ```
 
-### 3. Add Service Account Credentials
+### 2. Add Google Service Account Key
 
-Place your Google Cloud Service Account JSON key file in the project root:
+Place your Google Cloud Service Account JSON key file in the project root as `service-account.json` (gitignored) and share your Google Spreadsheet (Viewer access) with the service account email.
 
-```
-leeetcode/
-└── service-account.json    ← Place it here
-```
+### 3. Configure Environment Variables
 
-> ⚠️ **This file is gitignored for security.** Never commit it to version control.
+Copy `.env.example` to `.env` and fill in your credentials:
 
-If you don't have one yet, see [Google Sheets Configuration](#-google-sheets-configuration) below.
-
-### 4. Configure the Spreadsheet ID
-
-Open `server.js` and verify the `SPREADSHEET_ID` matches your Google Sheet:
-
-```javascript
-const SPREADSHEET_ID = '1WjgGoBLi5nmLsun-fEKKuI4lIoTMnTdCB_l6ilhIljg';
+```env
+PORT=3000
+SPREADSHEET_ID=your_google_spreadsheet_id
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
+WHATSAPP_DEFAULT_NUMBER=917373362186
+TRAINER_EMAIL=trainer@cit.net
+TRAINER_PASSWORD=trainer123
+AUTH_SECRET=change-this-secret-in-production
 ```
 
-You can find the spreadsheet ID in the sheet's URL:
-```
-https://docs.google.com/spreadsheets/d/[THIS_IS_THE_ID]/edit
-```
+### 4. Run Locally
 
----
-
-## 📊 Google Sheets Configuration
-
-### Creating a Service Account
-
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project (or select an existing one)
-3. Enable the **Google Sheets API**:
-   - Navigate to **APIs & Services → Library**
-   - Search for "Google Sheets API" and enable it
-4. Create a **Service Account**:
-   - Navigate to **APIs & Services → Credentials**
-   - Click **Create Credentials → Service Account**
-   - Give it a name and create
-5. Generate a **JSON key**:
-   - Click on the service account → **Keys** tab
-   - **Add Key → Create new key → JSON**
-   - Save the downloaded file as `service-account.json` in the project root
-
-### Sharing the Spreadsheet
-
-Share your Google Spreadsheet with the service account email address:
-
-```
-mega-leetcode-project@mega-project-leetcode.iam.gserviceaccount.com
-```
-
-Grant **Viewer** (read-only) access.
-
-### Expected Spreadsheet Format
-
-The platform reads from an **already existing** spreadsheet. It expects the following structure:
-
-#### Sheet 1: `Contest-Tracker`
-
-| Register-Number | Name | Problems Solved | Contest Rating | 15-Nov | 16-Nov | ... |
-|----------------|------|----------------|----------------|--------|--------|-----|
-| REG001 | Student A | 145 | 1523 | ... | ... | ... |
-| REG002 | Student B | 89 | 1210 | ... | ... | ... |
-
-- **Headers are auto-detected** — columns can be in any order
-- The server matches headers by keywords: `register`, `name`, `problems solved`, `contest rating`
-- Date columns must follow the `DD-Mon` format (e.g., `15-Nov`, `3-Dec`)
-
-#### Sheet 2: `Contest-Rating`
-
-| Name | wc-480 | wc-481 | bc-172 | wc-482 | ... |
-|------|--------|--------|--------|--------|-----|
-| Student A | 1400 | 1450 | 1480 | 1523 | |
-| Student B | 1100 | 1150 | 1200 | 1210 | |
-
-- Contest columns should be named `wc-XXX` (weekly contest) or `bc-XXX` (biweekly contest)
-- The server automatically picks the **latest contest column with data** for each student's rating
-
----
-
-## ▶️ Running the Application
-
-You need **two terminals** running simultaneously:
-
-### Terminal 1 — Start the Backend Server
+Start the backend server and Vite dev server in two terminals:
 
 ```bash
+# Terminal 1 — Express API (http://localhost:3000)
 npm run server
-```
 
-This starts the Express server on `http://localhost:3000` which proxies data from Google Sheets.
-
-### Terminal 2 — Start the Frontend Dev Server
-
-```bash
+# Terminal 2 — Vite Frontend (http://localhost:5173)
 npm run dev
 ```
 
-This starts the Vite development server on `http://localhost:5173`.
-
-### Open in Browser
-
-Navigate to **http://localhost:5173** to see the landing page.
-
-| URL | Page |
-|-----|------|
-| `http://localhost:5173/` | Landing Page |
-| `http://localhost:5173/dashboard.html` | Dashboard |
-| `http://localhost:5173/tracking.html` | Daily Tracking |
+Open **`http://localhost:5173/dashboard.html`** and sign in with your configured trainer credentials.
 
 ### Production Build
 
@@ -338,77 +139,27 @@ npm run preview
 
 ---
 
-## 📡 API Reference
+## API Reference
 
-### `GET /api/data`
-
-Returns all student data as a JSON array.
-
-**Base URL:** `http://localhost:3000`
-
-**Response:**
-
-```json
-[
-  {
-    "id": 0,
-    "name": "Student Name",
-    "registerNumber": "REG001",
-    "dept": "General",
-    "year": "II",
-    "rating": 1523,
-    "contests": 0,
-    "totalSolved": 145,
-    "breakdown": { "easy": 0, "medium": 0, "hard": 0 },
-    "dateHistory": {},
-    "topicStats": { "Arrays": 0, "Graphs": 0, "DP": 0, "Strings": 0, "Trees": 0 },
-    "raw": {}
-  }
-]
-```
-
-**Error Response:**
-
-```json
-{ "error": "Authentication not initialized" }
-```
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Server health, Groq & sync status |
+| `POST` | `/api/auth/login` | Public | Trainer login; returns bearer token |
+| `GET` | `/api/auth/me` | Protected | Validate current session |
+| `POST` | `/api/auth/logout` | Protected | End trainer session |
+| `POST` | `/api/data/sync` | Protected | Force-refresh all 3 Google Sheets |
+| `GET` | `/api/data/dictionary` | Protected | Field mapping & data-quality warnings |
+| `GET` | `/api/dashboard/overview` | Protected | Filtered KPIs, problem charts & insights |
+| `GET` | `/api/dashboard/contest-analytics` | Protected | Contest trends, ratings & leaderboard |
+| `GET` | `/api/students/search?q=` | Protected | Real-time student search |
+| `GET` | `/api/students/:studentId/analytics` | Protected | Individual profile, history & batch averages |
+| `POST` | `/api/students/:studentId/analyse` | Protected | Explicit Groq AI analysis (10 problems) |
+| `POST` | `/api/students/:studentId/whatsapp-message` | Protected | Generate `wa.me` link for selected problems |
 
 ---
 
-## 🖼 Screenshots
+## Developed By
 
-<div align="center">
-
-| Landing Page | Dashboard |
-|:---:|:---:|
-| ![Landing](public/bg.png) | ![Dashboard](public/dashboard.png) |
-
-| Analytics | Elements |
-|:---:|:---:|
-| ![Analytics](public/analytics.png) | ![Elements](public/elements.png) |
-
-</div>
-
----
-
-## 👨‍💻 Team
-
-| Developer | Role |
-|-----------|------|
-| **Nithivalavan** | Fullstack Developer |
-| **Mohamed Askar** | Fullstack Developer |
-| **Navinkumar** | Fullstack Developer |
-
----
-
-## 📄 License
-
-This project is developed as an academic project for the **AI & Data Science Department**. All rights reserved.
-
----
-
-<div align="center">
-
-**Made with ❤️ by the AI & Data Science Department**
-
-</div>
+- **Mohamed Askar S** — 3rd Year AIDS
+- **Nithivalavan N** — 3rd Year AIDS
+- **Navinkumar J** — 3rd Year AIDS
